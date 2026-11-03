@@ -1713,7 +1713,7 @@ const CheckoutComponent = defineComponent({
 
       return providerOptions.map(({ coProduto, pcFinal, prazoEntrega }) => {
         const optionLabel = coProduto === deliveryCodes.IMPRESSO
-          ? 'entre 20 e 40 dias'
+          ? '20 a 40 dias'
           : `${prazoEntrega} dias`
 
         return {
@@ -1721,7 +1721,7 @@ const CheckoutComponent = defineComponent({
           label: [
             getDeliveryCodeName(coProduto),
             BRLFormatter.format(decimalRound(pcFinal / 100, 2)),
-            optionLabel
+            optionLabel,
           ].join(' | '),
         }
       })
@@ -1732,13 +1732,15 @@ const CheckoutComponent = defineComponent({
 
       if (!providerOptions) return []
 
+      const daysRange = (deliveryDays: number) => `${deliveryDays + 20} a ${deliveryDays + 40} dias`
+
       return providerOptions.map(({ delivery_days, price, code, label }): LabeledDeliveryOption => {
         return {
           coProduto: code,
           label: [
             label,
             BRLFormatter.format(decimalRound(price / 100, 2)),
-            `${delivery_days} dias`,
+            daysRange(parseInt(delivery_days)), // `${delivery_days} dias`,
           ].join(' | '),
         }
       })

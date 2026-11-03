@@ -99,7 +99,7 @@ export interface UmLivroDeliveryOption {
   /**
    * Quantidade de dias necessários para a entrega
    */
-  delivery_days: number;
+  delivery_days: string;
 }
 
 export type AvailableDeliveryOptions = CorreiosDeliveryOption | UmLivroDeliveryOption;
