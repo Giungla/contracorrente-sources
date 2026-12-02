@@ -612,7 +612,7 @@ export interface AddressWithDelivery {
   delivery_providers?: AvailableDeliveryProviders[];
 }
 
-export interface LabeledDeliveryOption extends Pick<DeliveryOption, 'coProduto'> {
+export interface LabeledDeliveryOption <ProductCode extends unknown> extends Pick<DeliveryOption<ProductCode>, 'coProduto'> {
   /**
    * Indica o tempo até a entrega dos produtos
    */

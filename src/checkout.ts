@@ -14,7 +14,6 @@ import {
   objectSize,
   focusInput,
   attachEvent,
-  getAttribute,
   isPageLoading,
   normalizeText,
   scrollIntoView,
@@ -45,7 +44,7 @@ import {
 } from '../utils/consts'
 
 import {
-  type AddressWithDelivery, AvailableSelectableDeliveryOptions,
+  type AddressWithDelivery,
   type CartCouponParams,
   type CartCouponResponse,
   type CartCouponResponseError,
@@ -178,6 +177,9 @@ import {
 
 const CHECKOUT_BASE_PATH = `${XANO_BASE_URL}/api:vvvJTKZJ`
 
+/**
+ * Gera e retorna um objeto padronizado para uso no estado da aplicação
+ */
 function paymentMethodObject (method: PaymentTypes, label: string): CheckoutPaymentMethod {
   return {
     method,
@@ -185,6 +187,9 @@ function paymentMethodObject (method: PaymentTypes, label: string): CheckoutPaym
   }
 }
 
+/**
+ * Gera e retorna um objeto padronizado para uso no estado da aplicação
+ */
 function deliveryPlaceObject (token: DeliveryTypes, label: string): DeliveryPlace {
   return {
     token,
@@ -192,6 +197,9 @@ function deliveryPlaceObject (token: DeliveryTypes, label: string): DeliveryPlac
   }
 }
 
+/**
+ * Gera e retorna um objeto padronizado para validação de dados da aplicação
+ */
 function buildFieldValidation (
   field: Nullable<HTMLElement>,
   valid: boolean,
@@ -442,10 +450,6 @@ const CheckoutComponent = defineComponent({
 
       this.publicKey = public_key
 
-      // if (detailed_shipping) {
-      //   this.detailedShipping = detailed_shipping
-      // }
-
       this.cart = cart
     })
     .catch(() => {
@@ -566,49 +570,6 @@ const CheckoutComponent = defineComponent({
         return postErrorResponse(defaultErrorMessage)
       }
     },
-
-    /**
-     * Captura os preços e prazos de entrega para os produtos incluídos no carrinho
-     */
-    // async getShippingPriceAndDeadline <T extends DeliveryOption[]> (cep: string, signal?: AbortSignal): Promise<ResponsePattern<DeliveryOption[]>> {
-    //   const defaultErrorMessage = 'Houve uma falha ao buscar os dados de entrega'
-    //
-    //   try {
-    //     const response = await fetch(`${CHECKOUT_BASE_PATH}/get_delivery_price_deadline`, {
-    //       ...buildRequestOptions([], HttpMethod.POST),
-    //       signal,
-    //       body: stringify({
-    //         cep,
-    //       }),
-    //     })
-    //
-    //     if (!response.ok) {
-    //       const error = await response.json()
-    //
-    //       return postErrorResponse.call<
-    //         Response, [string], FunctionErrorPattern
-    //       >(response, error?.message ?? defaultErrorMessage)
-    //     }
-    //
-    //     const data: T = await response.json()
-    //
-    //     return postSuccessResponse.call<
-    //       Response, [T, ResponsePatternCallback?], FunctionSucceededPattern<T>
-    //     >(response, data)
-    //   } catch (e) {
-    //     return postErrorResponse(defaultErrorMessage)
-    //   }
-    // },
-
-    // async handleQueryShippingDetails (cep: string, signal: AbortSignal): Promise<void> {
-    //   const response = await this.getShippingPriceAndDeadline(cep, signal)
-    //
-    //   if (!response.succeeded) {
-    //     return
-    //   }
-    //
-    //   this.detailedShipping = response.data
-    // },
 
     /**
      * Troca o método de pagamento selecionado
@@ -1642,17 +1603,6 @@ const CheckoutComponent = defineComponent({
     },
 
     /**
-     * Realiza e retorna a validação
-     */
-    // shippingMethodValidation (): ISingleValidateCheckout {
-    //   return buildFieldValidation(
-    //     this.shippingMethodMessageRef,
-    //     !isNull(this.selectedShippingMethod),
-    //     !this.showShippingMethod,
-    //   )
-    // },
-
-    /**
      * Indica se o endereço de entrega deve ser validado
      */
     shouldValidateShippingAddress (): boolean {
@@ -1706,12 +1656,12 @@ const CheckoutComponent = defineComponent({
     /**
      * Retorna as opções de entrega disponíveis para os Correios
      */
-    correiosDeliveryOptions (): LabeledDeliveryOption[] {
+    correiosDeliveryOptions (): LabeledDeliveryOption<DeliveryCodes>[] {
       const providerOptions = this.getSpecificProviderOptions<CorreiosDeliveryOption>(DELIVERY_PROVIDERS.CORREIOS)
 
       if (!providerOptions) return []
 
-      return providerOptions.map(({ coProduto, pcFinal, prazoEntrega }) => {
+      return providerOptions.map(({ coProduto, pcFinal, prazoEntrega }): LabeledDeliveryOption<DeliveryCodes> => {
         const optionLabel = coProduto === deliveryCodes.IMPRESSO
           ? '20 a 40 dias'
           : `${prazoEntrega} dias`
@@ -1727,23 +1677,24 @@ const CheckoutComponent = defineComponent({
       })
     },
 
-    umLivroDeliveryOptions (): LabeledDeliveryOption[] {
+    /**
+     * Retorna as opções de entrega disponíveis para os Correios
+     */
+    umLivroDeliveryOptions (): LabeledDeliveryOption<string>[] {
       const providerOptions = this.getSpecificProviderOptions<UmLivroDeliveryOption>(DELIVERY_PROVIDERS.UMLIVRO)
 
       if (!providerOptions) return []
 
       const daysRange = (deliveryDays: number) => `${deliveryDays + 20} a ${deliveryDays + 40} dias`
 
-      return providerOptions.map(({ delivery_days, price, code, label }): LabeledDeliveryOption => {
-        return {
-          coProduto: code,
-          label: [
-            label,
-            BRLFormatter.format(decimalRound(price / 100, 2)),
-            daysRange(parseInt(delivery_days)), // `${delivery_days} dias`,
-          ].join(' | '),
-        }
-      })
+      return providerOptions.map(({ delivery_days, price, code, label }): LabeledDeliveryOption<string> => ({
+        coProduto: code,
+        label: [
+          label,
+          BRLFormatter.format(decimalRound(price / 100, 2)),
+          daysRange(parseInt(delivery_days)), // `${delivery_days} dias`,
+        ].join(' | '),
+      }))
     },
 
     /**
@@ -1751,7 +1702,6 @@ const CheckoutComponent = defineComponent({
      */
     hasShippingDetails (): boolean {
       return objectSize(this.availableDeliveryProviders) > 0
-      // return isArray(this.detailedShipping) && objectSize(this.detailedShipping) > 0
     },
 
     /**
@@ -1898,7 +1848,6 @@ const CheckoutComponent = defineComponent({
      * Indica se a sessão de parcelamento deve ser exibida
      */
     showInstallmentSection (): boolean {
-      // return this.isCreditCard && (objectSize(this.installment ?? []) > 0 || !isNull(this.installmentMessage))
       return this.isCreditCard && (objectSize(this.installment ?? []) > 0)
     },
 
@@ -2072,21 +2021,6 @@ const CheckoutComponent = defineComponent({
      * Retorna o valor do frete para os itens do pedido
      */
     getShippingPrice (): number {
-      // const {
-      //   detailedShipping,
-      //   selectedShippingMethod,
-      // } = this
-      //
-      // if (!detailedShipping || !selectedShippingMethod) return 0
-      //
-      // const selectedShippingGroup = detailedShipping.find(shippingProduct => {
-      //   return shippingProduct.coProduto === selectedShippingMethod
-      // })
-      //
-      // return selectedShippingGroup
-      //   ? selectedShippingGroup.pcFinal
-      //   : 0
-
       return this.getShippingProvidersPriceList.reduce((finalPrice, price) => {
         return finalPrice + price
       }, 0)
@@ -2155,17 +2089,7 @@ const CheckoutComponent = defineComponent({
     /**
      * Observa as modificações realizadas no token de encriptação gerado pelo PagSeguro
      */
-    // getCreditCardToken (payload: PagSeguroCardEncrypt, oldPayload: PagSeguroCardEncrypt): void {
-    //   const {
-    //     hasErrors,
-    //     encryptedCard,
-    //   } = payload
-    //
-    //   if (isNull(encryptedCard) || hasErrors || hasErrors === oldPayload.hasErrors) return
-    //
-    //   this.refreshInstallments()
-    // },
-    customerCreditCardNumber (cardNumber: string) {
+    customerCreditCardNumber (cardNumber: string): void {
       if (objectSize(cardNumber) < 6) {
         this.installment               = NULL_VALUE
         this.selectedInstallmentOption = NULL_VALUE
@@ -2176,6 +2100,9 @@ const CheckoutComponent = defineComponent({
       this.refreshInstallments()
     },
 
+    /**
+     * Observa as modificações realizadas no local de entrega do pedido
+     */
     deliveryPlace (deliveryPlace: Nullable<DeliveryTypes>, _, cleanup: OnCleanup) {
       if (!deliveryPlace) return
 

@@ -3,11 +3,6 @@ import {
   type Nullable,
 } from './global'
 
-import {
-  type DeliveryCodes,
-} from './delivery'
-import {PriceTypes} from "./price";
-
 /**
  * Tipos possíveis para um produto
  */
@@ -66,7 +61,7 @@ export interface SingleProductResponse {
   is_subscriber?: boolean;
 }
 
-export interface DeliveryOption {
+export interface DeliveryOption <ProductCodes extends unknown> {
   /**
    * Preço de entrega (inteiro)
    */
@@ -74,7 +69,7 @@ export interface DeliveryOption {
   /**
    * Código do produto
    */
-  coProduto: DeliveryCodes;
+  coProduto: ProductCodes;
   /**
    * Prazo de entrega em dias
    */
