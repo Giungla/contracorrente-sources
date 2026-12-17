@@ -633,7 +633,7 @@ export interface PostOrder {
   /**
    * Método de entrega selecionado
    */
-  delivery_providers: AvailableSelectableDeliveryOptions;
+  delivery_providers: (CorreiosSelectableDeliveryOption | UmLivroSelectableDeliveryOption)[];
   /**
    * Dados do usuário que está realizando o pedido
    */

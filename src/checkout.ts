@@ -1085,18 +1085,18 @@ const CheckoutComponent = defineComponent({
     /**
      * Retorna as opções de entrega para um provider
      */
-    getSpecificProviderOptions <T extends AvailableDeliveryOptions> (selectedProvider: DeliveryProvidersKeys): T[] | undefined {
+    getSpecificProviderOptions <T extends AvailableDeliveryOptions> (selectedProvider: DeliveryProvidersKeys): Nullable<T[]> {
       const {
         deliveryProviders,
       } = this
 
-      if (!deliveryProviders) return
+      if (!deliveryProviders) return NULL_VALUE
 
       const deliveryProvider = deliveryProviders.find(({ provider }) => provider === selectedProvider)
 
-      if (!deliveryProvider) return
+      // if (!deliveryProvider) return NULL_VALUE
 
-      return deliveryProvider.options
+      return deliveryProvider?.options ?? NULL_VALUE
     },
   },
 
@@ -1685,7 +1685,7 @@ const CheckoutComponent = defineComponent({
 
       if (!providerOptions) return []
 
-      const daysRange = (deliveryDays: number) => `${deliveryDays + 20} a ${deliveryDays + 40} dias`
+      const daysRange = (deliveryDays: number) => `${deliveryDays + 4} dias úteis`
 
       return providerOptions.map(({ delivery_days, price, code, label }): LabeledDeliveryOption<string> => ({
         coProduto: code,
