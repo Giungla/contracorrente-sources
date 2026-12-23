@@ -3,6 +3,7 @@ import {
   NULL_VALUE,
   SCROLL_INTO_VIEW_DEFAULT_ARGS,
   trim,
+  hasOwn,
   isNull,
   isArray,
   debounce,
@@ -25,7 +26,6 @@ import {
   EMAIL_REGEX_VALIDATION,
   PHONE_REGEX_VALIDATION,
   FULLNAME_REGEX_VALIDATION,
-  hasOwn,
 } from '../utils/dom'
 
 import {
@@ -156,8 +156,10 @@ import {
 } from '../types/price'
 
 import {
+  type WatchStopHandle,
   type DirectiveBinding,
   ref,
+  nextTick,
   createApp,
   shallowRef,
   defineComponent,
@@ -174,6 +176,10 @@ import {
 import {
   initiateCheckoutTracking,
 } from '../utils/tracking'
+
+import {
+  type CreateAbandonmentParams,
+} from '../types/abandonment'
 
 const CHECKOUT_BASE_PATH = `${XANO_BASE_URL}/api:vvvJTKZJ`
 
@@ -506,6 +512,41 @@ const CheckoutComponent = defineComponent({
         }
       })
 
+      nextTick(() => {
+        if (regexTest(EMAIL_REGEX_VALIDATION, this.customerMail)) return void 0
+
+        let customerMailDebounceTimer: Nullable<number> = NULL_VALUE
+        let customerMailValidationWatcher: Nullable<WatchStopHandle> = NULL_VALUE
+
+        const clearCustomerMailDebouncerTimer = () => {
+          customerMailDebounceTimer && clearTimeout(customerMailDebounceTimer)
+
+          customerMailDebounceTimer = NULL_VALUE
+
+          return void 0
+        }
+
+        customerMailValidationWatcher = this.$watch('customerMail', async (email: string, oldEmail: string, cleanup: OnCleanup) => {
+          const controller = new AbortController()
+
+          cleanup(() => clearCustomerMailDebouncerTimer() && controller.abort())
+
+          customerMailDebounceTimer = setTimeout(async () => {
+            if (!regexTest(EMAIL_REGEX_VALIDATION, email) || email === oldEmail) return
+
+            const { succeeded } = await this.syncAbandonmentRegisterMail(email, controller)
+
+            if (!succeeded) return
+
+            customerMailValidationWatcher?.()
+
+            clearCustomerMailDebouncerTimer()
+          }, 2E3)
+        }, {
+          immediate: true,
+        })
+      })
+
       isPageLoading(false)
 
       initiateCheckoutTracking().then(response => {
@@ -566,6 +607,41 @@ const CheckoutComponent = defineComponent({
         return postSuccessResponse.call<
           Response, [T, ResponsePatternCallback?], FunctionSucceededPattern<T>
         >(response, data)
+      } catch (e) {
+        return postErrorResponse(defaultErrorMessage)
+      }
+    },
+
+    /**
+     * Envia o endereço de e-mail fornecido pelo usuário para uso no registro de abandono
+     */
+    async syncAbandonmentRegisterMail (email: string, controller?: AbortController): Promise<ResponsePattern<void>> {
+      const defaultErrorMessage = 'Houve uma falha com a sincronização do e-mail'
+
+      try {
+        const response = await fetch(`${XANO_BASE_URL}/api:5PGtq-YC/abandonment/create`, {
+          ...buildRequestOptions([], HttpMethod.POST),
+          keepalive: true,
+          priority: 'high',
+          signal: controller?.signal ?? NULL_VALUE,
+          body: stringify<CreateAbandonmentParams>({
+            email,
+          }),
+        })
+
+        if (!response.ok) {
+          const error = await response.json()
+
+          return postErrorResponse.call<
+            Response, [string], FunctionErrorPattern
+          >(response, error?.message ?? defaultErrorMessage)
+        }
+
+        await response.json()
+
+        return postSuccessResponse.call<
+          Response, [void, ResponsePatternCallback?], FunctionSucceededPattern<void>
+        >(response, void 0)
       } catch (e) {
         return postErrorResponse(defaultErrorMessage)
       }
@@ -2241,6 +2317,22 @@ const CheckoutComponent = defineComponent({
      * Realiza a aplicação de máscara para a numeração inserida no campo que receber o atributo
      */
     maskCep: buildMaskDirective(numberOnly, maskCEP),
+
+    /**
+     * Pode ser usado com "v-abandonment-mail"
+     * Informa ao backend o endereço de e-mail utilizado
+     */
+    // abandonmentMail: {
+    //   mounted (el: HTMLInputElement, binding: DirectiveBinding<null, string, string>): void {
+    //     eventMap.set(el, attachEvent(el, 'change', (event: Event) => {
+    //       if (!event.isTrusted || !binding.arg) return
+    //
+    //       const
+    //     }))
+    //   },
+    //
+    //   unmounted: cleanupDirective,
+    // },
   },
 })
 

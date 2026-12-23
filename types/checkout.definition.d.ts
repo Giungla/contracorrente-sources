@@ -516,6 +516,10 @@ export interface CheckoutInitialPayload {
    * Chave pública usada para assinatura dos dados do cartão de crédito
    */
   public_key: string;
+  /**
+   * Indica se um registro de abandono de carrinho existe em aberto
+   */
+  abandonment: boolean;
 }
 
 export interface User {
